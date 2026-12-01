@@ -1,0 +1,49 @@
+{
+  "best_model": "Random Forest",
+  "results": {
+    "Logistic Regression": {
+      "threshold": 0.55,
+      "confusion": {
+        "true_ok": 1593,
+        "false_alarm": 323,
+        "missed_failure": 37,
+        "caught_failure": 47
+      },
+      "precision": 0.127,
+      "recall": 0.56,
+      "f1": 0.207,
+      "f2": 0.333,
+      "roc_auc": 0.811
+    },
+    "Random Forest": {
+      "threshold": 0.15,
+      "confusion": {
+        "true_ok": 1832,
+        "false_alarm": 84,
+        "missed_failure": 10,
+        "caught_failure": 74
+      },
+      "precision": 0.468,
+      "recall": 0.881,
+      "f1": 0.612,
+      "f2": 0.749,
+      "roc_auc": 0.974
+    },
+    "Gradient Boosting": {
+      "threshold": 0.35,
+      "confusion": {
+        "true_ok": 1889,
+        "false_alarm": 27,
+        "missed_failure": 23,
+        "caught_failure": 61
+      },
+      "precision": 0.693,
+      "recall": 0.726,
+      "f1": 0.709,
+      "f2": 0.719,
+      "roc_auc": 0.975
+    }
+  },
+  "rows": 10000,
+  "failure_rate": 0.042
+}
