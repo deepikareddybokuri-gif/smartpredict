@@ -1,0 +1,1 @@
+"""SmartPredict tests package."""
