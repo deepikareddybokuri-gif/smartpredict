@@ -28,7 +28,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.linear_model import LogisticRegression
 import numpy as np
 from sklearn.metrics import (
-    ConfusionMatrixDisplay,
+    confusion_matrix,
     f1_score,
     fbeta_score,
     precision_score,
@@ -77,8 +77,11 @@ def best_threshold(model, X_train, y_train) -> float:
 def evaluate(model, X_test, y_test, threshold: float = 0.5) -> dict:
     proba = model.predict_proba(X_test)[:, 1]
     pred = (proba >= threshold).astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_test, pred).ravel()
     return {
         "threshold": threshold,
+        "confusion": {"true_ok": int(tn), "false_alarm": int(fp),
+                      "missed_failure": int(fn), "caught_failure": int(tp)},
         "precision": round(precision_score(y_test, pred, zero_division=0), 3),
         "recall": round(recall_score(y_test, pred), 3),
         "f1": round(f1_score(y_test, pred), 3),
@@ -100,7 +103,7 @@ def train(df=None, save: bool = True) -> dict:
         model.fit(X_train, y_train)            # refit on the full training set
         results[name] = evaluate(model, X_test, y_test, threshold)
         fitted[name] = model
-        print(f"{name:20s} {results[name]}")
+        print(f"{name:20s} " + str({k: v for k, v in results[name].items() if k != "confusion"}))
 
     best_name = max(results, key=lambda n: results[n]["f2"])
     best = fitted[best_name]
@@ -114,7 +117,7 @@ def train(df=None, save: bool = True) -> dict:
         (REPORTS / "metrics.json").write_text(json.dumps(
             {"best_model": best_name, "results": results,
              "rows": len(df), "failure_rate": round(float(y.mean()), 4)}, indent=2))
-        save_charts(best, best_name, X_test, y_test, results[best_name]["threshold"])
+        save_feature_chart(best, X_test.columns)
 
     return {"best_model": best_name, "results": results}
 
@@ -130,25 +133,18 @@ def save_svg(fig, path: Path) -> None:
     path.write_text(svg)
 
 
-def save_charts(model, name, X_test, y_test, threshold) -> None:
+def save_feature_chart(model, columns) -> None:
+    if not hasattr(model, "feature_importances_"):
+        return
     # keep text as text and skip metadata -> small SVG files that render on GitHub
     plt.rcParams.update({"svg.fonttype": "none", "font.family": "sans-serif",
                          "font.sans-serif": ["DejaVu Sans", "Arial"], "svg.hashsalt": "smartpredict"})
-    fig, ax = plt.subplots(figsize=(4.5, 4))
-    pred = (model.predict_proba(X_test)[:, 1] >= threshold).astype(int)
-    ConfusionMatrixDisplay.from_predictions(
-        y_test, pred, display_labels=["OK", "Failure"], cmap="Blues", ax=ax, colorbar=False
-    )
-    ax.set_title(f"Confusion matrix - {name}")
-    save_svg(fig, REPORTS / "confusion_matrix.svg")
-
-    if hasattr(model, "feature_importances_"):
-        imp = sorted(zip(model.feature_importances_, X_test.columns))
-        fig, ax = plt.subplots(figsize=(6, 4))
-        ax.barh([c for _, c in imp], [v for v, _ in imp], color="#3b6ea5")
-        ax.set_title("Which sensors predict failure?")
-        ax.set_xlabel("Feature importance")
-        save_svg(fig, REPORTS / "feature_importance.svg")
+    imp = sorted(zip(model.feature_importances_, columns))
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.barh([c for _, c in imp], [v for v, _ in imp], color="#3b6ea5")
+    ax.set_title("Which sensors predict failure?")
+    ax.set_xlabel("Feature importance")
+    save_svg(fig, REPORTS / "feature_importance.svg")
 
 
 if __name__ == "__main__":
